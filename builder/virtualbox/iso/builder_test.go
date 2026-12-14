@@ -370,3 +370,46 @@ func TestBuilderPrepare_ISOInterface(t *testing.T) {
 		t.Fatalf("should not have error: %s", err)
 	}
 }
+
+func TestBuilderPrepare_DiskFormat(t *testing.T) {
+	cases := []struct {
+		name    string
+		format  interface{}
+		discard bool
+		want    string
+		wantErr bool
+	}{
+		{name: "default is VDI", want: "VDI"},
+		{name: "lower case is accepted", format: "vmdk", want: "VMDK"},
+		{name: "VHD", format: "VHD", want: "VHD"},
+		{name: "unknown format", format: "qcow2", wantErr: true},
+		{name: "discard with VDI", format: "vdi", discard: true, want: "VDI"},
+		{name: "discard needs VDI", format: "vmdk", discard: true, wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var b Builder
+			config := testConfig()
+			if tc.format != nil {
+				config["disk_format"] = tc.format
+			}
+			if tc.discard {
+				config["hard_drive_discard"] = true
+				config["hard_drive_nonrotational"] = true
+			}
+			_, _, err := b.Prepare(config)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("expected an error for disk_format %v", tc.format)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %s", err)
+			}
+			if b.config.DiskFormat != tc.want {
+				t.Fatalf("disk_format: got %q, want %q", b.config.DiskFormat, tc.want)
+			}
+		})
+	}
+}

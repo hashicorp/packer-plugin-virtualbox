@@ -150,6 +150,13 @@ necessary for this build to succeed and can be found further down the page.
   ostypes. Setting the correct value hints to VirtualBox how to optimize
   the virtual hardware to work best with that operating system.
 
+- `disk_format` (string) - The format of the virtual hard disks created for the build: `VDI`,
+  `VMDK` or `VHD`. Defaults to `VDI`, the format used before this option
+  existed. This only controls the disks the VM runs on during the build;
+  `VBoxManage export` still writes VMDK into the OVF/OVA, because the
+  VirtualBox OVF importer accepts only VMDK and RAW disks.
+  `hard_drive_discard` (TRIM) needs `VDI`.
+
 - `hard_drive_discard` (bool) - When this value is set to true, a VDI image will be shrunk in response
   to the trim command from the guest OS. The size of the cleared area must
   be at least 1MB. Also set hard_drive_nonrotational to true to enable
