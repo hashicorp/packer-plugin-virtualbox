@@ -128,9 +128,12 @@ type Config struct {
 	// ostypes. Setting the correct value hints to VirtualBox how to optimize
 	// the virtual hardware to work best with that operating system.
 	GuestOSType string `mapstructure:"guest_os_type" required:"false"`
-	// The format of the virtual disk to create. Valid values are VDI, VMDK,
-	// and VHD. Defaults to VDI. VDI supports discard/compact operations.
-	// VMDK is the OVF standard. VHD is used by Hyper-V.
+	// The format of the virtual hard disks created for the build: `VDI`,
+	// `VMDK` or `VHD`. Defaults to `VDI`, the format used before this option
+	// existed. This only controls the disks the VM runs on during the build;
+	// `VBoxManage export` still writes VMDK into the OVF/OVA, because the
+	// VirtualBox OVF importer accepts only VMDK and RAW disks.
+	// `hard_drive_discard` (TRIM) needs `VDI`.
 	DiskFormat string `mapstructure:"disk_format" required:"false"`
 	// When this value is set to true, a VDI image will be shrunk in response
 	// to the trim command from the guest OS. The size of the cleared area must
@@ -292,6 +295,9 @@ func (b *Builder) Prepare(raws ...interface{}) ([]string, []string, error) {
 	case "VDI", "VMDK", "VHD":
 	default:
 		errs = packersdk.MultiErrorAppend(errs, fmt.Errorf("invalid disk_format '%s', must be VDI, VMDK, or VHD", b.config.DiskFormat))
+	}
+	if b.config.HardDriveDiscard && b.config.DiskFormat != "VDI" {
+		errs = packersdk.MultiErrorAppend(errs, fmt.Errorf("hard_drive_discard requires disk_format VDI, got '%s'", b.config.DiskFormat))
 	}
 
 	if b.config.HardDriveInterface == "" {
@@ -563,7 +569,6 @@ func (b *Builder) Run(ctx context.Context, ui packersdk.Ui, hook packersdk.Hook)
 			Bundling:       b.config.VBoxBundleConfig,
 			SkipNatMapping: b.config.SkipNatMapping,
 			SkipExport:     b.config.SkipExport,
-			DiskFormat:     b.config.DiskFormat,
 		},
 	}
 
