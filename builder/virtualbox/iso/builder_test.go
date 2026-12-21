@@ -370,3 +370,38 @@ func TestBuilderPrepare_ISOInterface(t *testing.T) {
 		t.Fatalf("should not have error: %s", err)
 	}
 }
+
+func TestBuilderPrepare_GfxController(t *testing.T) {
+	cases := []struct {
+		value    string
+		expected string
+		wantErr  bool
+	}{
+		{"", "", false},
+		{"qemuramfb", "qemuramfb", false},
+		{"QemuRamFB", "qemuramfb", false},
+		{"VMSVGA", "vmsvga", false},
+		{"fake", "", true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.value, func(t *testing.T) {
+			var b Builder
+			config := testConfig()
+			config["gfx_controller"] = tc.value
+			_, _, err := b.Prepare(config)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("gfx_controller %q: should have error", tc.value)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("gfx_controller %q: should not have error: %s", tc.value, err)
+			}
+			if b.config.GfxController != tc.expected {
+				t.Fatalf("gfx_controller %q: expected %q, got %q", tc.value, tc.expected, b.config.GfxController)
+			}
+		})
+	}
+}

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 
 	"github.com/hashicorp/hcl/v2/hcldec"
 	"github.com/hashicorp/packer-plugin-sdk/bootcommand"
@@ -294,6 +295,8 @@ func (b *Builder) Prepare(raws ...interface{}) ([]string, []string, error) {
 			errs, errors.New("NIC type can only be 82540EM, 82543GC, 82545EM, Am79C970A, Am79C973, Am79C960, usbnet, virtio"))
 	}
 
+	// VBoxManage accepts any casing, e.g. "QemuRamFB" as shown by VirtualBox.
+	b.config.GfxController = strings.ToLower(b.config.GfxController)
 	switch b.config.GfxController {
 	case "vboxvga", "vboxsvga", "vmsvga", "qemuramfb", "none", "":
 		// do nothing
